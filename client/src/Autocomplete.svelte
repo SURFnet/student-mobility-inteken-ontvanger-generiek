@@ -47,13 +47,14 @@
 
   $effect(() => {
     // reset highlightedIdx whenever inputValue changes
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     inputValue;
     highlightedIdx = 0;
   });
   $effect(() => {
     const highlightedDropdownItem = dropdown.childNodes[highlightedIdx];
     if (highlightedDropdownItem instanceof HTMLElement) {
-      if(!isDropdownItemInDropdown(highlightedDropdownItem)){
+      if (!isDropdownItemInDropdown(highlightedDropdownItem)) {
         highlightedDropdownItem.scrollIntoView();
       }
     }
@@ -66,14 +67,15 @@
     const dropdownItemRect = dropdownItem.getBoundingClientRect();
     const dropdownRect = dropdown.getBoundingClientRect();
 
-    return dropdownItemRect.top >= dropdownRect.top &&
-      dropdownItemRect.bottom <= dropdownRect.bottom
+    return (
+      dropdownItemRect.top >= dropdownRect.top && dropdownItemRect.bottom <= dropdownRect.bottom
+    );
   }
 
   const getInputValueIdxInDropdownItem = (dropdownItem: string) =>
     dropdownItem.toLowerCase().indexOf(inputValue.toLowerCase());
 
-  const onkeydown: KeyboardEventHandler<any> = (e) => {
+  const onkeydown: KeyboardEventHandler<HTMLElement> = (e) => {
     showDropdown = true;
     switch (e.key) {
       case 'ArrowDown':
@@ -132,7 +134,7 @@
     bind:this={dropdown}
     hidden={filteredDropdownItemsDisplayData.length === 0 || !showDropdown}
   >
-    {#each filteredDropdownItemsDisplayData as dropdownItemDisplayData, i}
+    {#each filteredDropdownItemsDisplayData as dropdownItemDisplayData, i (dropdownItemDisplayData.value)}
       <div
         class="dropdown-item"
         class:highlighted-dropdown-item={i === highlightedIdx}
