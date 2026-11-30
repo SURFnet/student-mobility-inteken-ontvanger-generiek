@@ -53,12 +53,22 @@
   $effect(() => {
     const highlightedDropdownItem = dropdown.childNodes[highlightedIdx];
     if (highlightedDropdownItem instanceof HTMLElement) {
-      highlightedDropdownItem.scrollIntoView();
+      if(!isDropdownItemInDropdown(highlightedDropdownItem)){
+        highlightedDropdownItem.scrollIntoView();
+      }
     }
   });
 
   let searchInput: HTMLInputElement;
   let dropdown: HTMLDivElement;
+
+  function isDropdownItemInDropdown(dropdownItem: HTMLElement) {
+    const dropdownItemRect = dropdownItem.getBoundingClientRect();
+    const dropdownRect = dropdown.getBoundingClientRect();
+
+    return dropdownItemRect.top >= dropdownRect.top &&
+      dropdownItemRect.bottom <= dropdownRect.bottom
+  }
 
   const getInputValueIdxInDropdownItem = (dropdownItem: string) =>
     dropdownItem.toLowerCase().indexOf(inputValue.toLowerCase());
