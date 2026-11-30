@@ -1,6 +1,9 @@
 package generiek.api;
 
 import io.swagger.v3.oas.annotations.Operation;
+
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -19,18 +22,22 @@ public class EducationItemNames {
     private Resource educationItemNamesResource;
     private String[] educationItemNamesArray;
 
+    private static final Log LOG = LogFactory.getLog(EducationItemNames.class);
+
     private String[] loadEducationItemNames() {
-        if (educationItemNamesResource.exists() && educationItemNamesResource.isReadable()) {
-            try {
-                return objectMapper.readValue(educationItemNamesResource.getInputStream(), String[].class);
-            } catch (IOException e) {
-                // Logging...
-                e.printStackTrace();
-
-            }
+        if (!educationItemNamesResource.exists() || !educationItemNamesResource.isReadable()) {
+            LOG.warn("No readable file for educationItemNames, continuing without");
+            return new String[0];
         }
-        return new String[0];
-
+        try {
+            String[] loadedEducationItemNamesArray = objectMapper.readValue(educationItemNamesResource.getInputStream(),
+                    String[].class);
+            LOG.info(String.format("Loaded %s educationItemNames", loadedEducationItemNamesArray.length));
+            return loadedEducationItemNamesArray;
+        } catch (IOException e) {
+            LOG.error("Failed to load educationItemNames", e);
+            return new String[0];
+        }
     }
 
     @Operation(summary = "Get educationItemNames", description = "Returns array of educationItemNames")
