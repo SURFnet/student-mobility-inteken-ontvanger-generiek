@@ -13,3 +13,4 @@ OldEnrollmentEndpoint.java
 dependency*.tree
 client/dist/
 .DS_Store
+data/educationItemNames.json
