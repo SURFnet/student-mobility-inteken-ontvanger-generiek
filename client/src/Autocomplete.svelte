@@ -105,13 +105,13 @@
     bind:this={searchInput}
     bind:value
     required
-    on:keydown={onkeydown}
-    on:focus={(e) => {
+    {onkeydown}
+    onfocus={(e) => {
       if (!eventTargetInDropdown(e.relatedTarget)) {
         showDropdown = true;
       }
     }}
-    on:blur={(e) => {
+    onblur={(e) => {
       if (!eventTargetInDropdown(e.relatedTarget)) {
         showDropdown = false;
       }
@@ -126,8 +126,8 @@
       <div
         class="dropdown-item"
         class:highlighted-dropdown-item={i === highlightedIdx}
-        on:click={() => setDropdownItem(dropdownItemDisplayData.value)}
-        on:keydown={onkeydown}
+        onclick={() => setDropdownItem(dropdownItemDisplayData.value)}
+        {onkeydown}
         role="button"
         tabindex={i}
       >
