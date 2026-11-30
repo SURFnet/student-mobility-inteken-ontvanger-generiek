@@ -13,35 +13,34 @@ import java.io.IOException;
 
 @RestController
 public class EducationItemNames {
-	private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
-	@Value("file:data/educationItemNames.json")
-	private Resource educationItemNamesResource;
-	private String[] educationItemNamesArray;
+    @Value("file:data/educationItemNames.json")
+    private Resource educationItemNamesResource;
+    private String[] educationItemNamesArray;
 
-	private String[] loadEducationItemNames() {
-		if (educationItemNamesResource.exists() && educationItemNamesResource.isReadable()) {
-			try {
-				return objectMapper.readValue(educationItemNamesResource.getInputStream(), String[].class);
-			} catch (IOException e) {
-				// Logging...
-				e.printStackTrace();
+    private String[] loadEducationItemNames() {
+        if (educationItemNamesResource.exists() && educationItemNamesResource.isReadable()) {
+            try {
+                return objectMapper.readValue(educationItemNamesResource.getInputStream(), String[].class);
+            } catch (IOException e) {
+                // Logging...
+                e.printStackTrace();
 
-			}
-		}
-		return new String[0];
+            }
+        }
+        return new String[0];
 
-	}
+    }
 
-	@Operation(summary = "Get educationItemNames", description = "Returns array of educationItemNames")
-	@CrossOrigin(origins = "${client.url}")
-	@GetMapping("/api/educationItemNames")
-	public String[] educationItemNames() {
-		if(educationItemNamesArray == null)
-		{
-			educationItemNamesArray = loadEducationItemNames();
-		}
-		return educationItemNamesArray;
-	}
+    @Operation(summary = "Get educationItemNames", description = "Returns array of educationItemNames")
+    @CrossOrigin(origins = "${client.url}")
+    @GetMapping("/api/educationItemNames")
+    public String[] educationItemNames() {
+        if (educationItemNamesArray == null) {
+            educationItemNamesArray = loadEducationItemNames();
+        }
+        return educationItemNamesArray;
+    }
 
 }
