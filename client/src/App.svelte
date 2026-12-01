@@ -8,14 +8,18 @@
 
     const FIELD_ORDER = ["naam", "adres", "email", "telefoon", "opleiding", "studentnummer"];
 
-    const lang = (getParameterByName("lang") || localStorage.getItem("lang") || navigator.language || "nl").toLowerCase().substring(0, 2);
-    const messages = lang === "en" ? en : nl;
+    let lang = (getParameterByName("lang") || localStorage.getItem("lang") || navigator.language || "nl").toLowerCase().substring(0, 2);
+    $: messages = lang === "en" ? en : nl;
 
+    //Switch language in place rather than reloading the page - a reload would wipe any values the
+    //student already typed into the form (and any in-progress stage such as "ready") since nothing
+    //client-side survives a full navigation.
     const changeLanguage = newLang => () => {
+        lang = newLang;
         localStorage.setItem("lang", newLang);
         const urlSearchParams = new URLSearchParams(window.location.search);
         urlSearchParams.set("lang", newLang);
-        window.location.search = urlSearchParams.toString();
+        history.replaceState(null, "", `${window.location.pathname}?${urlSearchParams.toString()}`);
     };
 
     const correlationID = getParameterByName("correlationID");
