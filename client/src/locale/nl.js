@@ -18,8 +18,8 @@ export default {
         adres: "Straat en huisnummer, postcode en woonplaats",
         email: "naam@voorbeeld.nl",
         telefoon: "+31612345678",
-        opleiding: "Bijv. Psychology (Bachelor)",
-        studiefase: "Bijv. Hoofdfase",
+        opleiding: "Bijv. Psychologie",
+        studiefase: "Bijv. Bachelor",
         studentnummer: "Bijv. 000019"
     },
     required: "Dit veld is verplicht",
