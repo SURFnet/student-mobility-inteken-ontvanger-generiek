@@ -43,7 +43,7 @@ jobs:
 
           if [[ "$VERSION" == *"-manual-enroll" ]]; then
             EXPECTED_TAG="RC-$VERSION"
-            BRANCH="origin/handmatig-intekenen"
+            BRANCH="origin/feat/handmatig-intekenen"
           else
             EXPECTED_TAG="$VERSION"
             BRANCH="origin/main"
