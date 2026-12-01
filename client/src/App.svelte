@@ -1,9 +1,10 @@
 <script>
     import {onMount} from "svelte";
-    import {studentDetails, submitStudentDetails, customAgreementUrl, features} from "./api";
+    import {studentDetails, submitStudentDetails, customAgreementUrl, features, educationItemNames} from "./api";
     import {getParameterByName} from "./utils/queryParameters";
     import nl from "./locale/nl";
     import en from "./locale/en";
+    import Autocomplete from './Autocomplete.svelte';
 
     const FIELD_ORDER = ["naam", "adres", "email", "telefoon", "opleiding", "studentnummer"];
 
@@ -26,6 +27,13 @@
     let catalogUrl = null;
     let brokerUrl = null;
     let downloadClicked = false;
+    let educationNames = []
+
+    // load educationItemNames to show in the autocomplete control,
+    // if it fails we don't care too much, the control will still function as a regular input
+    educationItemNames()
+        .then(newEducationNames => { educationNames = newEducationNames })
+        .catch(() => {});
 
     features()
         .then(res => {
@@ -264,11 +272,22 @@
             {#each displayedFields as field (field)}
                 <div class="field">
                     <label for={field}>{messages.labels[field]}</label>
-                    <input id={field}
-                           type={field === "email" ? "email" : "text"}
-                           placeholder={messages.placeholders[field]}
-                           bind:value={values[field]}
-                           required/>
+                    {#if field === 'opleiding'}
+                        <Autocomplete
+                            id={field}
+                            dropdownItems={educationNames}
+                            placeholder={messages.placeholders[field]}
+                            bind:value={values[field]}
+                        />
+                    {:else}
+                        <input
+                            id={field}
+                            type={field === 'email' ? 'email' : 'text'}
+                            placeholder={messages.placeholders[field]}
+                            bind:value={values[field]}
+                            required
+                        />
+                    {/if}
                 </div>
             {/each}
             <button type="submit" disabled={!allFilled}>
