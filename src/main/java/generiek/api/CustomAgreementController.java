@@ -1,5 +1,6 @@
 package generiek.api;
 
+import generiek.ServiceRegistry;
 import generiek.exception.ExpiredEnrollmentRequestException;
 import generiek.model.EnrollmentRequest;
 import generiek.model.CustomAgreementDetails;
@@ -18,10 +19,12 @@ import org.apache.commons.logging.LogFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.RestClientException;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -35,15 +38,18 @@ public class CustomAgreementController {
     private static final Log LOG = LogFactory.getLog(CustomAgreementController.class);
 
     private final CustomAgreementPdfService customAgreementPdfService;
+    private final ServiceRegistry serviceRegistry;
     private final EnrollmentEndpoint enrollmentEndpoint;
     private final EnrollmentRepository enrollmentRepository;
     private final CustomAgreementDetailsRepository customAgreementDetailsRepository;
 
     public CustomAgreementController(CustomAgreementPdfService customAgreementPdfService,
+                                      ServiceRegistry serviceRegistry,
                                       EnrollmentEndpoint enrollmentEndpoint,
                                       EnrollmentRepository enrollmentRepository,
                                       CustomAgreementDetailsRepository customAgreementDetailsRepository) {
         this.customAgreementPdfService = customAgreementPdfService;
+        this.serviceRegistry = serviceRegistry;
         this.enrollmentEndpoint = enrollmentEndpoint;
         this.enrollmentRepository = enrollmentRepository;
         this.customAgreementDetailsRepository = customAgreementDetailsRepository;
@@ -71,12 +77,31 @@ public class CustomAgreementController {
         CustomAgreementData data = assembleData(enrollmentRequest);
 
         byte[] pdf = customAgreementPdfService.generate(data);
+        mailCustomAgreement(data, pdf);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
         headers.setContentDispositionFormData("attachment",
                 String.format("leerovereenkomst-%s.pdf", correlationId));
         return ResponseEntity.ok().headers(headers).body(pdf);
+    }
+
+    /*
+     * Mailing is best-effort: a failure here (or no known student email) must never stop the PDF
+     * from being handed back to the browser for download.
+     */
+    private void mailCustomAgreement(CustomAgreementData data, byte[] pdf) {
+        if (!StringUtils.hasText(data.getStudentEmail())) {
+            LOG.warn("No student email known for enrollment " + data.getReferentienummer()
+                    + ", not mailing the leerovereenkomst");
+            return;
+        }
+        try {
+            serviceRegistry.sendCustomAgreementMail(data.getReferentienummer(), data.getStudentEmail(),
+                    data.getStudentNaam(), data.getModuleNaam(), pdf);
+        } catch (RestClientException e) {
+            LOG.error("Could not mail the leerovereenkomst for enrollment " + data.getReferentienummer(), e);
+        }
     }
 
     private CustomAgreementData assembleData(EnrollmentRequest enrollmentRequest) {
@@ -91,6 +116,7 @@ public class CustomAgreementController {
                 .studentEmail(resolvedValue(resolvedFields, "email"))
                 .studentTelefoon(resolvedValue(resolvedFields, "telefoon"))
                 .opleiding(resolvedValue(resolvedFields, "opleiding"))
+                .studiefase(resolvedValue(resolvedFields, "studiefase"))
                 .studentnummer(resolvedValue(resolvedFields, "studentnummer"))
                 .moduleNaam(details.map(CustomAgreementDetails::getModuleNaam).orElse(null))
                 .moduleCode(details.map(CustomAgreementDetails::getModuleCode).orElse(null))

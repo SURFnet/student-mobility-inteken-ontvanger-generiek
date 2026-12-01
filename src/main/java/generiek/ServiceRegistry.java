@@ -3,9 +3,14 @@ package generiek;
 import generiek.model.EnrollmentRequest;
 import okhttp3.OkHttpClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.OkHttp3ClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Collections;
@@ -64,5 +69,31 @@ public class ServiceRegistry {
 
     public String getServiceRegistryBaseURL() {
         return serviceRegistryBaseURL;
+    }
+
+    /*
+     * Hands the generated leerovereenkomst PDF to the broker, which mails it to the student through
+     * its own (production) SMTP relay - generiek no longer sends mail itself.
+     */
+    public void sendCustomAgreementMail(String referentienummer, String to, String studentNaam, String moduleNaam, byte[] pdf) {
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("pdf", new ByteArrayResource(pdf) {
+            @Override
+            public String getFilename() {
+                return String.format("leerovereenkomst-%s.pdf", referentienummer);
+            }
+        });
+        body.add("to", to);
+        body.add("referentienummer", referentienummer);
+        if (studentNaam != null) {
+            body.add("studentNaam", studentNaam);
+        }
+        if (moduleNaam != null) {
+            body.add("moduleNaam", moduleNaam);
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        restTemplate.postForEntity(this.serviceRegistryBaseURL + "/api/broker/custom-agreement-mail",
+                new HttpEntity<>(body, headers), Void.class);
     }
 }

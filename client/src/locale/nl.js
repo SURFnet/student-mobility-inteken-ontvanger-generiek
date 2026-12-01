@@ -10,6 +10,7 @@ export default {
         email: "E-mail",
         telefoon: "Telefoon",
         opleiding: "Opleiding",
+        studiefase: "Studiefase",
         studentnummer: "Studentnummer bij eigen instelling"
     },
     placeholders: {
@@ -17,7 +18,8 @@ export default {
         adres: "Straat en huisnummer, postcode en woonplaats",
         email: "naam@voorbeeld.nl",
         telefoon: "+31612345678",
-        opleiding: "Bijv. Psychologie",
+        opleiding: "Bijv. Psychology (Bachelor)",
+        studiefase: "Bijv. Hoofdfase",
         studentnummer: "Bijv. 000019"
     },
     required: "Dit veld is verplicht",

@@ -908,26 +908,26 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
         return doStudentDetails(correlationID);
     }
 
-    @SuppressWarnings("unchecked")
+    /*
+     * Manual enrolment never needs to reach the broker's step=enroll (that would trigger the
+     * automated OOAPI registration call, see Offering.svelte - approval here happens out-of-band).
+     * The client ignores this response entirely and manages its own ready/download/continue UI,
+     * so there's nothing to redirect to here; just confirm the details were accepted.
+     */
     private String doStudentDetails(String correlationID) {
         Map<String, Object> studentDetailsForm = new HashMap<>();
         studentDetailsForm.put("correlationID", correlationID);
         studentDetailsForm.put("opleiding", "Advanced Business Creation (Bachelor)");
         studentDetailsForm.put("studentnummer", "000019");
 
-        Map<String, Object> result = given()
+        given()
                 .when()
                 .contentType(ContentType.JSON)
                 .accept(ContentType.JSON)
                 .body(studentDetailsForm)
                 .post("/api/student-details")
-                .as(Map.class);
-
-        String redirect = (String) result.get("redirect");
-        assertTrue(redirect.startsWith(brokerUrl));
-        MultiValueMap<String, String> brokerParams = UriComponentsBuilder.fromHttpUrl(redirect).build().getQueryParams();
-        assertEquals(correlationID, brokerParams.getFirst("correlationID"));
-        assertEquals("enroll", brokerParams.getFirst("step"));
+                .then()
+                .statusCode(200);
 
         return correlationID;
     }

@@ -29,6 +29,9 @@ public class StudentDetailsForm {
     @Schema(example = "Advanced Business Creation (Bachelor)")
     private String opleiding;
 
+    @Schema(example = "Hoofdfase")
+    private String studiefase;
+
     @Schema(example = "000019")
     private String studentnummer;
 

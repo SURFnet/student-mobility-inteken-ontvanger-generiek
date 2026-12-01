@@ -75,6 +75,10 @@ public class EnrollmentEndpoint {
 
     private static final String EDUXCHANGE_URL = "https://eduxchange.nl/";
 
+    //Identifies this broker as the consumer when fetching person data, so a home institution that
+    //implements the EDUXCHANGE OOAPI consumer extension can include its enrolments (opleiding/studiefase)
+    private static final String EDUXCHANGE_CONSUMER_KEY = "EDUXCHANGE";
+
     private final String acr;
     private final String clientId;
     private final String clientSecret;
@@ -354,6 +358,7 @@ public class EnrollmentEndpoint {
         studentDetails.setEmail(blankToNull(form.getEmail()));
         studentDetails.setTelefoon(blankToNull(form.getTelefoon()));
         studentDetails.setOpleiding(blankToNull(form.getOpleiding()));
+        studentDetails.setStudiefase(blankToNull(form.getStudiefase()));
         studentDetails.setStudentnummer(blankToNull(form.getStudentnummer()));
         studentDetailsRepository.save(studentDetails);
 
@@ -386,8 +391,8 @@ public class EnrollmentEndpoint {
         fields.put("adres", fieldStatus(personAddress(personMap), existing.map(StudentDetails::getAdres).orElse(null)));
         fields.put("email", fieldStatus((String) personMap.get("mail"), existing.map(StudentDetails::getEmail).orElse(null)));
         fields.put("telefoon", fieldStatus(personTelefoon(personMap), existing.map(StudentDetails::getTelefoon).orElse(null)));
-        //opleiding is not part of the OOAPI person representation, so it always has to come from the student
-        fields.put("opleiding", fieldStatus(null, existing.map(StudentDetails::getOpleiding).orElse(null)));
+        fields.put("opleiding", fieldStatus(personOpleiding(personMap), existing.map(StudentDetails::getOpleiding).orElse(null)));
+        fields.put("studiefase", fieldStatus(personStudiefase(personMap), existing.map(StudentDetails::getStudiefase).orElse(null)));
         fields.put("studentnummer", fieldStatus(personStudentnummer(personMap), existing.map(StudentDetails::getStudentnummer).orElse(null)));
         return fields;
     }
@@ -485,6 +490,35 @@ public class EnrollmentEndpoint {
             return asString(((Map<String, Object>) primaryCodeObj).get("code"));
         }
         return null;
+    }
+
+    /*
+     * The EDUXCHANGE OOAPI consumer extension (see person.consumer.enrolments) is only present when the
+     * home institution implements it for the EDUXCHANGE consumerKey we request in person(). Absent or
+     * empty consumer data simply means the enrolment details aren't known yet.
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> personPrimaryEnrolment(Map<String, Object> personMap) {
+        Object consumerObj = personMap.get("consumer");
+        if (!(consumerObj instanceof Map)) {
+            return null;
+        }
+        Object enrolmentsObj = ((Map<String, Object>) consumerObj).get("enrolments");
+        if (!(enrolmentsObj instanceof List) || ((List<?>) enrolmentsObj).isEmpty()) {
+            return null;
+        }
+        Object firstEnrolment = ((List<?>) enrolmentsObj).get(0);
+        return firstEnrolment instanceof Map ? (Map<String, Object>) firstEnrolment : null;
+    }
+
+    private String personOpleiding(Map<String, Object> personMap) {
+        Map<String, Object> enrolment = personPrimaryEnrolment(personMap);
+        return enrolment == null ? null : asString(enrolment.get("name"));
+    }
+
+    private String personStudiefase(Map<String, Object> personMap) {
+        Map<String, Object> enrolment = personPrimaryEnrolment(personMap);
+        return enrolment == null ? null : asString(enrolment.get("phase"));
     }
 
     private static String nullToEmpty(String value) {
@@ -1120,16 +1154,20 @@ public class EnrollmentEndpoint {
         HttpHeaders httpHeaders = getOidcAuthorizationHttpHeaders(
                 enrollmentRequest.getAccessToken(), personAuth);
 
-        LOG.debug("Retrieve person information from : " + enrollmentRequest.getPersonURI() + " using personAuth; " + personAuth);
+        String personURI = UriComponentsBuilder.fromUriString(enrollmentRequest.getPersonURI())
+                .queryParam("consumerKey", EDUXCHANGE_CONSUMER_KEY)
+                .build().toUriString();
+
+        LOG.debug("Retrieve person information from : " + personURI + " using personAuth; " + personAuth);
 
         if (personAuth.equalsIgnoreCase(PersonAuthentication.FORM.name())) {
             MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
             map.add("access_token", enrollmentRequest.getAccessToken());
             HttpEntity<MultiValueMap<String, String>> requestEntity = new HttpEntity<>(map, httpHeaders);
-            return restTemplate.exchange(enrollmentRequest.getPersonURI(), HttpMethod.POST, requestEntity, mapRef).getBody();
+            return restTemplate.exchange(personURI, HttpMethod.POST, requestEntity, mapRef).getBody();
         } else {
             HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(httpHeaders);
-            return restTemplate.exchange(enrollmentRequest.getPersonURI(), HttpMethod.GET, requestEntity, mapRef).getBody();
+            return restTemplate.exchange(personURI, HttpMethod.GET, requestEntity, mapRef).getBody();
         }
     }
 
