@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 0
 
       - name: Fetch release branches
-        run: git fetch origin main handmatig-intekenen
+        run: git fetch origin main feature handmatig-intekenen
       - name: Set up JAVA 21
         uses: actions/setup-java@v5
         with:
