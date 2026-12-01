@@ -102,6 +102,9 @@ public class CustomAgreementPdfService {
                     "Zorg dat alle pagina's van de ondertekende leerovereenkomst uiterlijk %s ontvangen zijn bij:",
                     DATE_FORMAT.format(data.getGastinstellingDeadline())));
         }
+        if (StringUtils.hasText(data.getModuleLink())) {
+            lines.add("Meer informatie over de module: " + data.getModuleLink());
+        }
         lines.add(nullToEmpty(data.getGastinstellingNaam()));
         if (data.getGastinstellingAdresRegels() != null) {
             lines.addAll(data.getGastinstellingAdresRegels());

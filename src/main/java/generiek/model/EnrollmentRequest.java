@@ -87,6 +87,9 @@ public class EnrollmentRequest implements Serializable {
     private String moduleCode;
 
     @Transient
+    private String moduleLink;
+
+    @Transient
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate onderwijsperiodeStart;
 
@@ -150,6 +153,7 @@ public class EnrollmentRequest implements Serializable {
         this.scope = enrollmentRequest.scope;
         this.moduleNaam = enrollmentRequest.moduleNaam;
         this.moduleCode = enrollmentRequest.moduleCode;
+        this.moduleLink = enrollmentRequest.moduleLink;
         this.onderwijsperiodeStart = enrollmentRequest.onderwijsperiodeStart;
         this.onderwijsperiodeEind = enrollmentRequest.onderwijsperiodeEind;
         this.thuisinstellingNaam = enrollmentRequest.thuisinstellingNaam;
@@ -186,6 +190,7 @@ public class EnrollmentRequest implements Serializable {
         result.put("s", this.scope);
         putIfHasText(result, "mn", this.moduleNaam);
         putIfHasText(result, "mc", this.moduleCode);
+        putIfHasText(result, "ml", this.moduleLink);
         putIfHasText(result, "os", this.onderwijsperiodeStart == null ? null : this.onderwijsperiodeStart.toString());
         putIfHasText(result, "oe", this.onderwijsperiodeEind == null ? null : this.onderwijsperiodeEind.toString());
         putIfHasText(result, "tn", this.thuisinstellingNaam);
@@ -247,6 +252,7 @@ public class EnrollmentRequest implements Serializable {
         enrollmentRequest.setScope(map.get("s"));
         enrollmentRequest.setModuleNaam(map.get("mn"));
         enrollmentRequest.setModuleCode(map.get("mc"));
+        enrollmentRequest.setModuleLink(map.get("ml"));
         enrollmentRequest.setOnderwijsperiodeStart(map.get("os") == null ? null : LocalDate.parse(map.get("os")));
         enrollmentRequest.setOnderwijsperiodeEind(map.get("oe") == null ? null : LocalDate.parse(map.get("oe")));
         enrollmentRequest.setThuisinstellingNaam(map.get("tn"));

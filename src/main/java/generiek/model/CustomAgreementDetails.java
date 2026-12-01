@@ -44,6 +44,9 @@ public class CustomAgreementDetails implements Serializable {
     private String moduleCode;
 
     @Column
+    private String moduleLink;
+
+    @Column
     private LocalDate onderwijsperiodeStart;
 
     @Column

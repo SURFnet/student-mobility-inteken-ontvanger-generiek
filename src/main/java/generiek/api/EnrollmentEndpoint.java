@@ -408,6 +408,7 @@ public class EnrollmentEndpoint {
     private void saveCustomAgreementDetails(EnrollmentRequest enrollmentRequest) {
         boolean hasCarriedData = StringUtils.hasText(enrollmentRequest.getModuleNaam())
                 || StringUtils.hasText(enrollmentRequest.getModuleCode())
+                || StringUtils.hasText(enrollmentRequest.getModuleLink())
                 || enrollmentRequest.getOnderwijsperiodeStart() != null
                 || enrollmentRequest.getOnderwijsperiodeEind() != null
                 || StringUtils.hasText(enrollmentRequest.getThuisinstellingNaam())
@@ -425,6 +426,7 @@ public class EnrollmentEndpoint {
         CustomAgreementDetails details = new CustomAgreementDetails(enrollmentRequest);
         details.setModuleNaam(enrollmentRequest.getModuleNaam());
         details.setModuleCode(enrollmentRequest.getModuleCode());
+        details.setModuleLink(enrollmentRequest.getModuleLink());
         details.setOnderwijsperiodeStart(enrollmentRequest.getOnderwijsperiodeStart());
         details.setOnderwijsperiodeEind(enrollmentRequest.getOnderwijsperiodeEind());
         details.setThuisinstellingNaam(enrollmentRequest.getThuisinstellingNaam());

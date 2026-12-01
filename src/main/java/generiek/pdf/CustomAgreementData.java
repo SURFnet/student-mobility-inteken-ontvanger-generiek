@@ -71,6 +71,9 @@ public class CustomAgreementData {
     @Schema(example = "K130901")
     private String moduleCode;
 
+    @Schema(example = "https://osiris.uu.nl/osiris_student_uuprd/OnderwijsCatalogusZoekCursus.do#submitForm?cursuscode=INFOMQNM")
+    private String moduleLink;
+
     @Schema(example = "2026-02-02")
     private LocalDate onderwijsperiodeStart;
 

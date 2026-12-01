@@ -120,6 +120,7 @@ public class CustomAgreementController {
                 .studentnummer(resolvedValue(resolvedFields, "studentnummer"))
                 .moduleNaam(details.map(CustomAgreementDetails::getModuleNaam).orElse(null))
                 .moduleCode(details.map(CustomAgreementDetails::getModuleCode).orElse(null))
+                .moduleLink(details.map(CustomAgreementDetails::getModuleLink).orElse(null))
                 .onderwijsperiodeStart(details.map(CustomAgreementDetails::getOnderwijsperiodeStart).orElse(null))
                 .onderwijsperiodeEind(details.map(CustomAgreementDetails::getOnderwijsperiodeEind).orElse(null))
                 .thuisinstellingNaam(details.map(CustomAgreementDetails::getThuisinstellingNaam).orElse(null))

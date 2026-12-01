@@ -639,6 +639,7 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
                 .param("scope", "write")
                 .param("moduleNaam", "Audiovisual Production (ENG)")
                 .param("moduleCode", "K130901")
+                .param("moduleLink", "https://osiris.hva.nl/osiris_student_hvaprd/OnderwijsCatalogusZoekCursus.do#submitForm?cursuscode=K130901")
                 .param("onderwijsperiodeStart", "2026-02-02")
                 .param("onderwijsperiodeEind", "2026-07-03")
                 .param("thuisinstellingNaam", "Universiteit van Harderwijk")
@@ -667,6 +668,7 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
             //Broker-carried module/institution data
             assertTrue(text.contains("Audiovisual Production (ENG)"));
             assertTrue(text.contains("K130901"));
+            assertTrue(text.contains("osiris.hva.nl"));
             assertTrue(text.contains("Universiteit van Harderwijk"));
             assertTrue(text.contains("Hogeschool Inholland"));
             //Student details submitted through doStudentDetails() inside doToken()
