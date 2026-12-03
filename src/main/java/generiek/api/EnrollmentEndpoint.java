@@ -389,7 +389,7 @@ public class EnrollmentEndpoint {
         Map<String, Map<String, Object>> fields = new LinkedHashMap<>();
         fields.put("naam", fieldStatus(personName(personMap), existing.map(StudentDetails::getNaam).orElse(null)));
         fields.put("adres", fieldStatus(personAddress(personMap), existing.map(StudentDetails::getAdres).orElse(null)));
-        fields.put("email", fieldStatus((String) personMap.get("mail"), existing.map(StudentDetails::getEmail).orElse(null)));
+        fields.put("email", fieldStatus((String) personMap.get("email"), existing.map(StudentDetails::getEmail).orElse(null)));
         fields.put("telefoon", fieldStatus(personTelefoon(personMap), existing.map(StudentDetails::getTelefoon).orElse(null)));
         fields.put("opleiding", fieldStatus(personOpleiding(personMap), existing.map(StudentDetails::getOpleiding).orElse(null)));
         fields.put("studiefase", fieldStatus(personStudiefase(personMap), existing.map(StudentDetails::getStudiefase).orElse(null)));
@@ -480,7 +480,7 @@ public class EnrollmentEndpoint {
             return null;
         }
         String streetNumber = asString(address.get("streetNumber"));
-        String postalCode = asString(address.get("postalCode"));
+        String postalCode = asString(address.get("postCode"));
         return String.format("%s %s, %s %s", nullToEmpty(street), nullToEmpty(streetNumber),
                 nullToEmpty(postalCode), nullToEmpty(city)).trim().replaceAll("\\s+", " ");
     }
@@ -1006,8 +1006,8 @@ public class EnrollmentEndpoint {
                     content = @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
                             examples = @ExampleObject(
-                                    name = "OOAPI v4 Person Example",
-                                    summary = "A standard OOAPI v4 Person response",
+                                    name = "OOAPI v5 Person Example",
+                                    summary = "A standard OOAPI v5 Person response",
                                     value = "{\n" +
                                             "  \"personId\": \"123e4567-e89b-12d3-a456-426614174000\",\n" +
                                             "  \"primaryCode\": {\n" +
@@ -1019,15 +1019,15 @@ public class EnrollmentEndpoint {
                                             "  \"surname\": \"Damme\",\n" +
                                             "  \"displayName\": \"Maartje van Damme\",\n" +
                                             "  \"initials\": \"MCW\",\n" +
-                                            "  \"activeEnrollment\": false,\n" +
+                                            "  \"activeEnrolment\": false,\n" +
                                             "  \"dateOfBirth\": \"2003-09-30\",\n" +
                                             "  \"cityOfBirth\": \"Utrecht\",\n" +
                                             "  \"countryOfBirth\": \"NL\",\n" +
                                             "  \"nationality\": \"Dutch\",\n" +
                                             "  \"dateOfNationality\": \"2003-09-30\",\n" +
                                             "  \"affiliations\": [ \"student\" ],\n" +
-                                            "  \"mail\": \"vandamme.mcw@universiteitvanharderwijk.nl\",\n" +
-                                            "  \"secondaryMail\": \"poekie@xyz.nl\",\n" +
+                                            "  \"email\": \"vandamme.mcw@universiteitvanharderwijk.nl\",\n" +
+                                            "  \"secondaryEmail\": \"poekie@xyz.nl\",\n" +
                                             "  \"telephoneNumber\": \"+31 123 456 789\",\n" +
                                             "  \"mobileNumber\": \"+31 612 345 678\",\n" +
                                             "  \"photoSocial\": \"https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Placeholder_female_superhero_c.png/203px-Placeholder_female_superhero_c.png\",\n" +
@@ -1039,7 +1039,7 @@ public class EnrollmentEndpoint {
                                             "    \"addressType\": \"postal\",\n" +
                                             "    \"street\": \"Moreelsepark\",\n" +
                                             "    \"streetNumber\": \"48\",\n" +
-                                            "    \"postalCode\": \"3511 EP\",\n" +
+                                            "    \"postCode\": \"3511 EP\",\n" +
                                             "    \"city\": \"Utrecht\",\n" +
                                             "    \"countryCode\": \"NL\"\n" +
                                             "  }\n" +

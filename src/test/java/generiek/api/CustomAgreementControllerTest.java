@@ -36,7 +36,7 @@ public class CustomAgreementControllerTest extends AbstractIntegrationTest {
     private StudentDetailsRepository studentDetailsRepository;
 
     /*
-     * The person endpoint's "mail" (vandamme.mcw@universiteitvanharderwijk.nl, see data/person.json)
+     * The person endpoint's "email" (vandamme.mcw@universiteitvanharderwijk.nl, see data/person.json)
      * must be ignored in favour of the email the student explicitly filled in through the
      * student-details form - that override is what CustomAgreementController.resolvedValue already
      * guarantees for the PDF content, and must hold for where the PDF gets handed off to the broker

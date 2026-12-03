@@ -136,6 +136,57 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
         doAssociate(correlationId);
     }
 
+    /*
+     * data/person.json is OOAPI v5-shaped (the "email" key, not v4's "mail") - guards against
+     * regressing to reading the wrong key, which would silently leave the email field "missing"
+     * even though the home institution already provided it.
+     */
+    @Test
+    void emailIsResolvedFromV5ShapedPersonEmailField() throws Exception {
+        String state = doAuthorize(PersonAuthentication.HEADER.name());
+
+        Map<String, String> claims = new HashMap<>();
+        claims.put("family_name", "Doe");
+        claims.put("given_name", "John");
+        claims.put("eduid", "1234567890");
+        String accessToken = accessToken(claims);
+        Map<String, String> tokenResult = new HashMap<>();
+        tokenResult.put("access_token", accessToken);
+        tokenResult.put("refresh_token", accessToken);
+        tokenResult.put("id_token", accessToken);
+        stubFor(post(urlPathMatching("/oidc/token")).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(objectMapper.writeValueAsString(tokenResult))));
+
+        stubFor(get(urlPathMatching("/person")).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(readFile("data/person.json"))));
+
+        String location = given()
+                .redirects().follow(false)
+                .when()
+                .queryParam("code", "123456")
+                .queryParam("state", state)
+                .get("/redirect_uri")
+                .then()
+                .statusCode(SC_MOVED_TEMPORARILY)
+                .extract()
+                .header("Location");
+        MultiValueMap<String, String> params = UriComponentsBuilder.fromHttpUrl(location).build().getQueryParams();
+        String correlationID = params.getFirst("correlationID");
+        assertNotNull(correlationID);
+
+        Map results = given()
+                .when()
+                .queryParam("correlationID", correlationID)
+                .get("/api/student-details")
+                .as(Map.class);
+        Map<String, Map> fields = (Map<String, Map>) results.get("fields");
+
+        assertEquals("vandamme.mcw@universiteitvanharderwijk.nl", fields.get("email").get("value"));
+        assertEquals(false, fields.get("email").get("missing"));
+    }
+
     @Test
     void fullScenarioWithBackendOauth() throws Exception {
         String originalAuthenticationType = backendConfiguration.getAuthenticationType();
