@@ -5,6 +5,7 @@ import generiek.WireMockExtension;
 import generiek.model.EnrollmentRequest;
 import generiek.model.StudentDetails;
 import generiek.repository.StudentDetailsRepository;
+import com.github.tomakehurst.wiremock.client.BasicCredentials;
 import org.apache.commons.io.IOUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -78,7 +79,8 @@ public class CustomAgreementControllerTest extends AbstractIntegrationTest {
         verify(postRequestedFor(urlPathMatching("/api/broker/custom-agreement-mail"))
                 .withRequestBody(containing("maartje.van.damme@example.com"))
                 .withRequestBody(containing("Maartje van Damme"))
-                .withRequestBody(containing(enrollmentRequest.getIdentifier())));
+                .withRequestBody(containing(enrollmentRequest.getIdentifier()))
+                .withBasicAuth(new BasicCredentials("intekenontvanger", "secret")));
     }
 
     @Test

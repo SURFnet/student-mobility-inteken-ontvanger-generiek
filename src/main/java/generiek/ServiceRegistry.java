@@ -22,12 +22,18 @@ import java.util.concurrent.TimeUnit;
 public class ServiceRegistry {
 
     private final String serviceRegistryBaseURL;
+    private final String brokerMailUser;
+    private final String brokerMailPassword;
     private final RestTemplate restTemplate;
 
     public ServiceRegistry(
             @Value("${broker.service_registry_base_url}") String serviceRegistryBaseURL,
+            @Value("${broker_mail.user}") String brokerMailUser,
+            @Value("${broker_mail.password}") String brokerMailPassword,
             @Value("${config.connection_timeout_millis}") int connectionTimeoutMillis) {
         this.serviceRegistryBaseURL = serviceRegistryBaseURL;
+        this.brokerMailUser = brokerMailUser;
+        this.brokerMailPassword = brokerMailPassword;
         OkHttpClient.Builder builder = new OkHttpClient.Builder();
         builder.connectTimeout(connectionTimeoutMillis, TimeUnit.MILLISECONDS);
         builder.readTimeout(connectionTimeoutMillis, TimeUnit.MILLISECONDS);
@@ -73,7 +79,7 @@ public class ServiceRegistry {
 
     /*
      * Hands the generated leerovereenkomst PDF to the broker, which mails it to the student through
-     * its own (production) SMTP relay - generiek no longer sends mail itself.
+     * its own SMTP-server.
      */
     public void sendCustomAgreementMail(String referentienummer, String to, String studentNaam, String moduleNaam, byte[] pdf) {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
@@ -93,6 +99,7 @@ public class ServiceRegistry {
         }
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        headers.setBasicAuth(brokerMailUser, brokerMailPassword);
         restTemplate.postForEntity(this.serviceRegistryBaseURL + "/api/broker/custom-agreement-mail",
                 new HttpEntity<>(body, headers), Void.class);
     }
