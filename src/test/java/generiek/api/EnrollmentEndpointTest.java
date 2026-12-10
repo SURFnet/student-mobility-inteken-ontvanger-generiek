@@ -595,6 +595,10 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
         String correlationId = doToken(state);
         String offering = readFile("data/offering.json");
 
+        stubFor(post(urlPathMatching("/api/persons-uri")).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(objectMapper.writeValueAsString(singletonMap("personsURI", "http://localhost:8081/person")))));
+
         stubFor(get(urlPathMatching("/person")).willReturn(aResponse()
                 .withHeader("Content-Type", "application/json")
                 .withBody(readFile("data/person.json"))));
@@ -679,6 +683,9 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
 
     private void doStart(String state, String personAuth) throws IOException {
         String offering = readFile("data/offering.json");
+        stubFor(post(urlPathMatching("/api/persons-uri")).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(objectMapper.writeValueAsString(singletonMap("personsURI", "http://localhost:8081/person")))));
         if (personAuth.equalsIgnoreCase(PersonAuthentication.HEADER.name())) {
             stubFor(get(urlPathMatching("/person")).willReturn(aResponse()
                     .withHeader("Content-Type", "application/json")

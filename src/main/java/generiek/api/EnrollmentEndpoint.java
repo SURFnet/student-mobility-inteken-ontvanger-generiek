@@ -233,7 +233,8 @@ public class EnrollmentEndpoint {
         EnrollmentRequest enrollmentRequest;
         try {
             enrollmentRequest = EnrollmentRequest.serializeFromBase64(objectMapper, state);
-        } catch (IllegalArgumentException | IOException e) {
+            this.validateServiceRegistryEndpoints(enrollmentRequest);
+        } catch (RuntimeException | IOException e) {
             LOG.error("Redirect after authorization called and no valid enrollment request", e);
 
             String redirect = String.format("%s?error=%s", brokerUrl, 417);
@@ -793,16 +794,18 @@ public class EnrollmentEndpoint {
         HttpHeaders httpHeaders = getOidcAuthorizationHttpHeaders(
                 enrollmentRequest.getAccessToken(), personAuth);
 
-        LOG.debug("Retrieve person information from : " + enrollmentRequest.getPersonURI() + " using personAuth; " + personAuth);
+        String personURI = serviceRegistry.personsURI(enrollmentRequest);
+
+        LOG.debug("Retrieve person information from : " + personURI + " using personAuth; " + personAuth);
 
         if (personAuth.equalsIgnoreCase(PersonAuthentication.FORM.name())) {
             MultiValueMap<String, String> map = new LinkedMultiValueMap<>();
             map.add("access_token", enrollmentRequest.getAccessToken());
             HttpEntity<MultiValueMap<String, String>> requestEntity = new HttpEntity<>(map, httpHeaders);
-            return restTemplate.exchange(enrollmentRequest.getPersonURI(), HttpMethod.POST, requestEntity, mapRef).getBody();
+            return restTemplate.exchange(personURI, HttpMethod.POST, requestEntity, mapRef).getBody();
         } else {
             HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(httpHeaders);
-            return restTemplate.exchange(enrollmentRequest.getPersonURI(), HttpMethod.GET, requestEntity, mapRef).getBody();
+            return restTemplate.exchange(personURI, HttpMethod.GET, requestEntity, mapRef).getBody();
         }
     }
 
