@@ -6,6 +6,10 @@ import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionURI;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink;
+import org.apache.pdfbox.pdmodel.interactive.annotation.PDBorderStyleDictionary;
 
 import java.awt.Color;
 import java.io.IOException;
@@ -34,6 +38,7 @@ class PdfLayoutContext implements AutoCloseable {
     static final Color RULE_COLOR = new Color(200, 200, 200);
     static final Color MUTED_COLOR = new Color(100, 100, 100);
     static final Color TEXT_COLOR = Color.BLACK;
+    static final Color LINK_COLOR = new Color(0, 0, 200);
 
     private final PDDocument document;
     private final List<PDPage> pages = new ArrayList<>();
@@ -98,15 +103,40 @@ class PdfLayoutContext implements AutoCloseable {
             String candidate = current.length() == 0 ? word : current + " " + word;
             if (textWidth(candidate, font, fontSize) > maxWidth && current.length() > 0) {
                 lines.add(current.toString());
-                current = new StringBuilder(word);
-            } else {
+                current = new StringBuilder();
+                candidate = word;
+            }
+            if (textWidth(candidate, font, fontSize) <= maxWidth) {
                 current = new StringBuilder(candidate);
+            } else {
+                // A single word (e.g. a long URL with no spaces) that doesn't fit a line on its
+                // own: break it mid-word so it never runs past the page margin.
+                lines.addAll(breakWord(word, font, fontSize, maxWidth));
+                current = new StringBuilder();
             }
         }
         if (current.length() > 0) {
             lines.add(current.toString());
         }
         return lines;
+    }
+
+    private List<String> breakWord(String word, PDFont font, float fontSize, float maxWidth) throws IOException {
+        List<String> chunks = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        for (int i = 0; i < word.length(); i++) {
+            char c = word.charAt(i);
+            String candidate = current.toString() + c;
+            if (textWidth(candidate, font, fontSize) > maxWidth && current.length() > 0) {
+                chunks.add(current.toString());
+                current = new StringBuilder();
+            }
+            current.append(c);
+        }
+        if (current.length() > 0) {
+            chunks.add(current.toString());
+        }
+        return chunks;
     }
 
     private void text(String text, float x, float y, PDFont font, float fontSize, Color color) throws IOException {
@@ -161,6 +191,47 @@ class PdfLayoutContext implements AutoCloseable {
             }
         }
         moveDown(6f);
+    }
+
+    /**
+     * Renders a label followed by a clickable URL in the value column. The URL is wrapped (and,
+     * if a single unbroken token is too wide, split mid-word via {@link #wrap}) so it always
+     * stays within the page margins, and every rendered line gets its own link annotation so the
+     * whole URL - however many lines it spans - opens in the browser.
+     */
+    void hyperlinkValueLine(String label, String uri, float lineHeight) throws IOException {
+        float valueX = MARGIN + LABEL_COL_WIDTH;
+        float valueWidth = CONTENT_WIDTH - LABEL_COL_WIDTH;
+        for (String labelLine : wrap(label, FONT, 10f, valueWidth)) {
+            ensureSpace(lineHeight);
+            text(labelLine, valueX, cursorY, FONT, 10f, TEXT_COLOR);
+            moveDown(lineHeight);
+        }
+        for (String uriLine : wrap(uri, FONT, 10f, valueWidth)) {
+            ensureSpace(lineHeight);
+            text(uriLine, valueX, cursorY, FONT, 10f, LINK_COLOR);
+            addLinkAnnotation(uri, valueX, cursorY, textWidth(uriLine, FONT, 10f), lineHeight);
+            moveDown(lineHeight);
+        }
+        moveDown(6f);
+    }
+
+    private void addLinkAnnotation(String uri, float x, float y, float width, float lineHeight) throws IOException {
+        PDBorderStyleDictionary borderless = new PDBorderStyleDictionary();
+        borderless.setWidth(0);
+
+        PDActionURI action = new PDActionURI();
+        action.setURI(uri);
+
+        PDAnnotationLink link = new PDAnnotationLink();
+        link.setRectangle(new PDRectangle(x, y - 2f, width, lineHeight));
+        link.setBorderStyle(borderless);
+        link.setAction(action);
+
+        PDPage page = pages.get(pages.size() - 1);
+        List<PDAnnotation> annotations = page.getAnnotations();
+        annotations.add(link);
+        page.setAnnotations(annotations);
     }
 
     /**

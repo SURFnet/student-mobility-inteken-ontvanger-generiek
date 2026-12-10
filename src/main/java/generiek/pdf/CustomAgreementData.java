@@ -24,7 +24,7 @@ public class CustomAgreementData {
     @Schema(description = "The date the agreement document was generated", example = "2025-09-22", required = true)
     private LocalDate documentDatum;
 
-    @Schema(example = "AHR (Ruth) Bootsma", required = true)
+    @Schema(example = "PJC (Piet) Jansen", required = true)
     private String studentNaam;
 
     @Schema(example = "000019", required = true)
@@ -42,7 +42,7 @@ public class CustomAgreementData {
     @Schema(example = "+31622881967")
     private String studentTelefoon;
 
-    @Schema(example = "Julianastraat 38, 3911 HK Rhenen")
+    @Schema(example = "Kerklaan 31, 3214 HV Hilversum")
     private String studentAdres;
 
     @Schema(example = "Hogeschool Utrecht")

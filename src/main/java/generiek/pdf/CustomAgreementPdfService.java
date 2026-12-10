@@ -89,11 +89,18 @@ public class CustomAgreementPdfService {
         layout.twoColumnRow("Thuisinstelling", List.of(nullToEmpty(data.getThuisinstellingNaam())), 15f);
         layout.horizontalRule();
 
-        layout.twoColumnRow("Gastinstelling", gastinstellingLines(data), 15f);
+        layout.twoColumnRow("Gastinstelling", gastinstellingLinesBeforeModuleLink(data), 15f);
+        if (StringUtils.hasText(data.getModuleLink())) {
+            layout.hyperlinkValueLine("Meer informatie over de module:", data.getModuleLink(), 15f);
+        }
+        List<String> afterModuleLink = gastinstellingLinesAfterModuleLink(data);
+        if (!afterModuleLink.isEmpty()) {
+            layout.twoColumnRow("", afterModuleLink, 15f);
+        }
         layout.horizontalRule();
     }
 
-    private List<String> gastinstellingLines(CustomAgreementData data) {
+    private List<String> gastinstellingLinesBeforeModuleLink(CustomAgreementData data) {
         List<String> lines = new java.util.ArrayList<>();
         lines.add(nullToEmpty(data.getGastinstellingNaam()));
         lines.add("");
@@ -102,14 +109,16 @@ public class CustomAgreementPdfService {
                     "Zorg dat alle pagina's van de ondertekende leerovereenkomst uiterlijk %s ontvangen zijn bij:",
                     DATE_FORMAT.format(data.getGastinstellingDeadline())));
         }
+
+        lines.add(nullToEmpty(data.getGastinstellingNaam()));
         if (data.getGastinstellingAdresRegels() != null) {
             lines.addAll(data.getGastinstellingAdresRegels());
         }
-        if (StringUtils.hasText(data.getModuleLink())) {
-            lines.add("Meer informatie over de module: " + data.getModuleLink());
-        }
-        lines.add(nullToEmpty(data.getGastinstellingNaam()));
-        lines.add("");
+        return lines;
+    }
+
+    private List<String> gastinstellingLinesAfterModuleLink(CustomAgreementData data) {
+        List<String> lines = new java.util.ArrayList<>();
         if (StringUtils.hasText(data.getGastinstellingEmail())) {
             lines.add("Bij voorkeur en voor snelle afhandeling de leerovereenkomst gescand mailen naar: "
                     + data.getGastinstellingEmail());
