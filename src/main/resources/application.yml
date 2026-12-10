@@ -76,7 +76,8 @@ client:
   url: "http://localhost:8094"
 
   # Credentials intekenontvanger authenticates itself with (Basic Auth) when posting the generated leeroverkeenkomst
-  # must match user/password of broker config.intekenontvangerbroker_mail:
+  # must match user/password of broker config.intekenontvanger
+broker_mail:
   user: intekenontvanger
   password: secret
 
