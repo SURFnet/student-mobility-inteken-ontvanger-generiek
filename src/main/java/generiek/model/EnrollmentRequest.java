@@ -145,6 +145,11 @@ public class EnrollmentRequest implements Serializable {
     @Transient
     private String countryCode;
 
+    // Set explicitly by the broker's /api/broker/manual-enrolment hand-off (never inferred from
+    // whether the other custom-agreement fields happen to be non-blank - see saveCustomAgreementDetails).
+    @Transient
+    private boolean manualEnrolment;
+
     public EnrollmentRequest(EnrollmentRequest enrollmentRequest) {
         validate(enrollmentRequest);
         this.personURI = enrollmentRequest.personURI;
@@ -171,6 +176,7 @@ public class EnrollmentRequest implements Serializable {
         this.postalCode = enrollmentRequest.postalCode;
         this.city = enrollmentRequest.city;
         this.countryCode = enrollmentRequest.countryCode;
+        this.manualEnrolment = enrollmentRequest.manualEnrolment;
         this.setIdentifier(UUID.randomUUID().toString());
         this.setCreated(Instant.now());
     }
@@ -208,6 +214,7 @@ public class EnrollmentRequest implements Serializable {
         putIfHasText(result, "pc", this.postalCode);
         putIfHasText(result, "ci", this.city);
         putIfHasText(result, "cc", this.countryCode);
+        result.put("mf", String.valueOf(this.manualEnrolment));
         byte[] bytes = objectMapper.writeValueAsBytes(result);
 
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -270,6 +277,7 @@ public class EnrollmentRequest implements Serializable {
         enrollmentRequest.setPostalCode(map.get("pc"));
         enrollmentRequest.setCity(map.get("ci"));
         enrollmentRequest.setCountryCode(map.get("cc"));
+        enrollmentRequest.setManualEnrolment(Boolean.parseBoolean(map.get("mf")));
         enrollmentRequest.setIdentifier(UUID.randomUUID().toString());
         enrollmentRequest.setCreated(Instant.now());
 

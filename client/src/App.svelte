@@ -6,7 +6,7 @@
     import en from "./locale/en";
     import Autocomplete from './Autocomplete.svelte';
 
-    const FIELD_ORDER = ["naam", "adres", "email", "telefoon", "opleiding", "studentnummer"];
+    const FIELD_ORDER = ["naam", "adres", "email", "telefoon", "opleiding", "studiefase", "studentnummer"];
 
     let lang = (getParameterByName("lang") || localStorage.getItem("lang") || navigator.language || "nl").toLowerCase().substring(0, 2);
     $: messages = lang === "en" ? en : nl;
@@ -32,6 +32,7 @@
     let brokerUrl = null;
     let downloadClicked = false;
     let educationNames = []
+    let manualEnrolment = false;
 
     // load educationItemNames to show in the autocomplete control,
     // if it fails we don't care too much, the control will still function as a regular input
@@ -50,7 +51,13 @@
         stage = "submitting";
         submitStudentDetails({correlationID, ...values})
             .then(() => {
-                stage = "ready";
+                if (manualEnrolment) {
+                    stage = "ready";
+                } else {
+                    // Normal flow still needs the automated SIS registration call - send the browser
+                    // back to the broker's step=enroll, which triggers POST /api/start there.
+                    window.location.href = `${brokerUrl}/?step=enroll&correlationID=${encodeURIComponent(correlationID)}`;
+                }
             })
             .catch(() => {
                 stage = "error";
@@ -64,6 +71,7 @@
         }
         studentDetails(correlationID)
             .then(res => {
+                manualEnrolment = res.manualEnrolment;
                 const missingFields = FIELD_ORDER.filter(field => res.fields[field] && res.fields[field].missing);
                 //The name should always be editable, even when it's already known (e.g. from
                 //SURFconext), since that source isn't necessarily the name the student wants to use.

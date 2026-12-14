@@ -695,6 +695,7 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
                 .param("onderwijsperiodeEind", "2026-07-03")
                 .param("thuisinstellingNaam", "Universiteit van Harderwijk")
                 .param("gastinstellingNaam", "Hogeschool Inholland")
+                .param("manualEnrolment", "true")
                 .post("/api/enrollment")
                 .header("Location");
         assertTrue(location.startsWith(authorizationUri));
@@ -727,6 +728,98 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
             assertTrue(text.contains("Advanced Business Creation"));
             assertTrue(text.contains("000019"));
         }
+    }
+
+    /*
+     * Normal flow (no manualEnrolment marker): once every student-detail field is actually known -
+     * including the ones OOAPI never carries (opleiding/studentnummer), here supplied via the
+     * EDUXCHANGE consumer extension and primaryCode - redirect must go back to the broker's
+     * step=enroll, which is what triggers the automated POST /api/start registration call there.
+     * Before the manualEnrolment fix this branch returned the hardcoded eduxchange.nl URL instead.
+     */
+    @Test
+    void redirectWithCompletePersonDataGoesToStepEnrollForNormalFlow() throws Exception {
+        String location = postEnrollmentWithCompletePersonData(false);
+
+        assertTrue(location.startsWith(brokerUrl));
+        MultiValueMap<String, String> params = UriComponentsBuilder.fromHttpUrl(location).build().getQueryParams();
+        assertEquals("enroll", params.getFirst("step"));
+        assertNotNull(params.getFirst("correlationID"));
+    }
+
+    /*
+     * Same as above but with the explicit manualEnrolment marker: must go to step=almost instead,
+     * since manual-enrolment approval happens out-of-band and must never trigger /api/start.
+     */
+    @Test
+    void redirectWithCompletePersonDataGoesToStepAlmostForManualEnrolment() throws Exception {
+        String location = postEnrollmentWithCompletePersonData(true);
+
+        assertTrue(location.startsWith(brokerUrl));
+        MultiValueMap<String, String> params = UriComponentsBuilder.fromHttpUrl(location).build().getQueryParams();
+        assertEquals("almost", params.getFirst("step"));
+        assertNotNull(params.getFirst("correlationID"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private String postEnrollmentWithCompletePersonData(boolean manualEnrolment) throws Exception {
+        stubFor(post(urlPathMatching("/api/validate-service-registry-endpoints")).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(objectMapper.writeValueAsString(singletonMap("valid", true)))));
+
+        io.restassured.specification.RequestSpecification spec = given().redirects().follow(false)
+                .when()
+                .header("Content-Type", APPLICATION_FORM_URLENCODED_VALUE)
+                .param("personURI", "http://localhost:8081/person")
+                .param("personAuth", PersonAuthentication.HEADER.name())
+                .param("homeInstitution", "schac.home")
+                .param("scope", "write");
+        if (manualEnrolment) {
+            spec = spec.param("manualEnrolment", "true");
+        }
+        String enrollmentLocation = spec.post("/api/enrollment").header("Location");
+        assertTrue(enrollmentLocation.startsWith(authorizationUri));
+
+        MultiValueMap<String, String> enrollmentParams = UriComponentsBuilder.fromHttpUrl(enrollmentLocation)
+                .build().getQueryParams();
+        String state = enrollmentParams.getFirst("state");
+
+        Map<String, String> claims = new HashMap<>();
+        claims.put("family_name", "Doe");
+        claims.put("given_name", "John");
+        claims.put("eduid", "1234567890");
+        String accessToken = accessToken(claims);
+        Map<String, String> tokenResult = new HashMap<>();
+        tokenResult.put("access_token", accessToken);
+        tokenResult.put("refresh_token", accessToken);
+        tokenResult.put("id_token", accessToken);
+        stubFor(post(urlPathMatching("/oidc/token")).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(objectMapper.writeValueAsString(tokenResult))));
+
+        //Base fixture already has displayName/email/telephoneNumber/address - add the two fields
+        //that are never part of plain OOAPI (studentnummer, opleiding/studiefase) so nothing is missing.
+        Map<String, Object> richPerson = objectMapper.readValue(readFile("data/person.json"), mapRef);
+        richPerson.put("primaryCode", singletonMap("code", "000019"));
+        Map<String, Object> enrolment = new HashMap<>();
+        enrolment.put("name", "Advanced Business Creation");
+        enrolment.put("phase", "Bachelor");
+        richPerson.put("consumer", singletonMap("enrolments", Collections.singletonList(enrolment)));
+
+        stubFor(get(urlPathMatching("/person")).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(objectMapper.writeValueAsString(richPerson))));
+
+        return given()
+                .redirects().follow(false)
+                .when()
+                .queryParam("code", "123456")
+                .queryParam("state", state)
+                .get("/redirect_uri")
+                .then()
+                .statusCode(SC_MOVED_TEMPORARILY)
+                .extract()
+                .header("Location");
     }
 
     @Test

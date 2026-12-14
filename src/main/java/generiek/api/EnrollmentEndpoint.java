@@ -73,8 +73,6 @@ public class EnrollmentEndpoint {
 
     private static final Log LOG = LogFactory.getLog(EnrollmentEndpoint.class);
 
-    private static final String EDUXCHANGE_URL = "https://eduxchange.nl/";
-
     //Identifies this broker as the consumer when fetching person data, so a home institution that
     //implements the EDUXCHANGE OOAPI consumer extension can include its enrolments (opleiding/studiefase)
     private static final String EDUXCHANGE_CONSUMER_KEY = "EDUXCHANGE";
@@ -302,7 +300,7 @@ public class EnrollmentEndpoint {
         enrollmentRequest.setAccessToken(accessToken);
         enrollmentRequest.setRefreshToken(refreshToken);
         enrollmentRepository.save(enrollmentRequest);
-        saveCustomAgreementDetails(enrollmentRequest);
+        boolean manualEnrolment = saveCustomAgreementDetails(enrollmentRequest);
 
         if (hasMissingStudentDetailFields(resolveStudentDetailFields(enrollmentRequest))) {
             String detailsRedirect = String.format("%s?correlationID=%s&name=%s",
@@ -314,10 +312,15 @@ public class EnrollmentEndpoint {
             return new RedirectView(detailsRedirect, false);
         }
 
-        LOG.debug(String.format("No missing student details for enrollmentRequest %s, redirecting to %s",
-                enrollmentRequest, EDUXCHANGE_URL));
+        //Manual-enrolment never triggers the automated SIS registration call - see Offering.svelte's
+        //step=almost handling. Normal flow continues to step=enroll, which triggers POST /api/start.
+        String step = manualEnrolment ? "almost" : "enroll";
+        String redirect = String.format("%s?step=%s&correlationID=%s", brokerUrl, step, enrollmentRequest.getIdentifier());
 
-        return new RedirectView(EDUXCHANGE_URL, false);
+        LOG.debug(String.format("No missing student details for enrollmentRequest %s, redirecting to %s",
+                enrollmentRequest, redirect));
+
+        return new RedirectView(redirect, false);
     }
 
     /*
@@ -335,6 +338,11 @@ public class EnrollmentEndpoint {
         Map<String, Object> result = new HashMap<>();
         result.put("correlationID", correlationId);
         result.put("fields", resolveStudentDetailFields(enrollmentRequest));
+        //manualEnrolment itself is @Transient on EnrollmentRequest (only alive during /redirect_uri's
+        //processing), so by the time this endpoint is called in a later request we re-derive it from
+        //whether saveCustomAgreementDetails actually persisted a row for it - which, since that method
+        //is now gated solely on the flag (not on individual field blankness), is an exact proxy for it.
+        result.put("manualEnrolment", customAgreementDetailsRepository.findByEnrollmentRequest(enrollmentRequest).isPresent());
         return ResponseEntity.ok(result);
     }
 
@@ -403,9 +411,14 @@ public class EnrollmentEndpoint {
     }
 
     /*
-     * Saving the custom agreement details to the database.
+     * Saving the custom agreement details to the database. Gated on the explicit manualEnrolment flag
+     * set by the broker's /api/broker/manual-enrolment hand-off - not on whether any individual field
+     * happens to be non-blank, since a manual-enrolment session could legitimately carry sparse data.
      */
-    private void saveCustomAgreementDetails(EnrollmentRequest enrollmentRequest) {
+    private boolean saveCustomAgreementDetails(EnrollmentRequest enrollmentRequest) {
+        //hasCarriedData is a fallback for rollout windows where generiek has this flag but the broker
+        //hasn't yet deployed the explicit manualEnrolment marker - see BrokerController.komFormEnrollment.
+        //It must only ever add manual-enrolment detections, never replace the explicit flag as primary.
         boolean hasCarriedData = StringUtils.hasText(enrollmentRequest.getModuleNaam())
                 || StringUtils.hasText(enrollmentRequest.getModuleCode())
                 || StringUtils.hasText(enrollmentRequest.getModuleLink())
@@ -420,8 +433,8 @@ public class EnrollmentEndpoint {
                 || StringUtils.hasText(enrollmentRequest.getOnderwijsvorm())
                 || enrollmentRequest.getAantalEc() != null
                 || enrollmentRequest.getGastinstellingDeadline() != null;
-        if (!hasCarriedData) {
-            return;
+        if (!enrollmentRequest.isManualEnrolment() && !hasCarriedData) {
+            return false;
         }
         CustomAgreementDetails details = new CustomAgreementDetails(enrollmentRequest);
         details.setModuleNaam(enrollmentRequest.getModuleNaam());
@@ -439,6 +452,7 @@ public class EnrollmentEndpoint {
         details.setAantalEc(enrollmentRequest.getAantalEc());
         details.setGastinstellingDeadline(enrollmentRequest.getGastinstellingDeadline());
         customAgreementDetailsRepository.save(details);
+        return true;
     }
 
     private Map<String, Object> fieldStatus(String sourceValue, String overrideValue) {
