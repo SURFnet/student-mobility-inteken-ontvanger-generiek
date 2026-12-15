@@ -1,6 +1,15 @@
 export default {
     header: "Registration",
     backToEduXchange: "← back to eduXchange",
+    breadcrumbExplore: "Explore",
+    breadcrumbRegister: "Register",
+    stepper: {
+        step1: "Log in with eduID",
+        step2: "Complete your details",
+        step3: "Learning agreement",
+        step4: "Finish enrolment"
+    },
+    registeringFor: "You're registering at {{guest}} for",
     title: "A few more details",
     intro: "Your home institution did not provide all the details needed to complete your enrollment. " +
         "Please fill in the details below.",
@@ -27,9 +36,18 @@ export default {
     loading: "Loading…",
     submitting: "Generating…",
     error: "Something went wrong. Please try again later or contact your institution.",
+    sentByEmail: "Sent by email",
     readyTitle: "Your learning agreement is ready",
-    readyIntro: "The learning agreement has been sent to you by email",
-    readyToDos: ["Sign the learning agreement yourself", "Have it signed by your home institution", "Send it to your guest institution"],
+    readyIntro: "We've also sent the learning agreement to your email.",
+    pdfTitlePrefix: "Learning agreement",
+    pdfSubtitle: "PDF · ready to sign",
+    whatNext: "What do you need to do next?",
+    readyToDos: [
+        "Sign the learning agreement yourself.",
+        "Have it signed by your home institution{{home}}.",
+        "Send it to your guest institution{{guest}}."
+    ],
+    ects: "ECTS",
     download: "Download PDF",
     continue: "Continue"
 };

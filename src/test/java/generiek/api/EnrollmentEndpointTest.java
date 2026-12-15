@@ -731,6 +731,57 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
     }
 
     /*
+     * The client's "learning agreement ready" screen needs the course/institution names and dates to
+     * render its download card and summary - they were already persisted in CustomAgreementDetails at
+     * enrollment time, but student-details() never handed them back to the client before.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void studentDetailsIncludesCustomAgreementSummaryForManualEnrolment() throws Exception {
+        stubFor(post(urlPathMatching("/api/validate-service-registry-endpoints")).willReturn(aResponse()
+                .withHeader("Content-Type", "application/json")
+                .withBody(objectMapper.writeValueAsString(singletonMap("valid", true)))));
+
+        String location = given().redirects().follow(false)
+                .when()
+                .header("Content-Type", APPLICATION_FORM_URLENCODED_VALUE)
+                .param("personURI", "http://localhost:8081/person")
+                .param("personAuth", PersonAuthentication.HEADER.name())
+                .param("homeInstitution", "schac.home")
+                .param("scope", "write")
+                .param("moduleNaam", "Audiovisual Production (ENG)")
+                .param("moduleCode", "K130901")
+                .param("onderwijsperiodeStart", "2026-02-02")
+                .param("onderwijsperiodeEind", "2026-07-03")
+                .param("thuisinstellingNaam", "Universiteit van Harderwijk")
+                .param("gastinstellingNaam", "Hogeschool Inholland")
+                .param("aantalEc", "6")
+                .param("manualEnrolment", "true")
+                .post("/api/enrollment")
+                .header("Location");
+        assertTrue(location.startsWith(authorizationUri));
+
+        MultiValueMap<String, String> params = UriComponentsBuilder.fromHttpUrl(location).build().getQueryParams();
+        String correlationId = doToken(params.getFirst("state"));
+
+        Map<String, Object> results = given()
+                .when()
+                .queryParam("correlationID", correlationId)
+                .get("/api/student-details")
+                .as(Map.class);
+
+        assertEquals(true, results.get("manualEnrolment"));
+        Map<String, Object> customAgreement = (Map<String, Object>) results.get("customAgreement");
+        assertEquals("Audiovisual Production (ENG)", customAgreement.get("moduleNaam"));
+        assertEquals("K130901", customAgreement.get("moduleCode"));
+        assertEquals("Universiteit van Harderwijk", customAgreement.get("thuisinstellingNaam"));
+        assertEquals("Hogeschool Inholland", customAgreement.get("gastinstellingNaam"));
+        assertEquals("2026-02-02", customAgreement.get("onderwijsperiodeStart"));
+        assertEquals("2026-07-03", customAgreement.get("onderwijsperiodeEind"));
+        assertEquals(6.0, customAgreement.get("aantalEc"));
+    }
+
+    /*
      * Normal flow (no manualEnrolment marker): redirect must go straight back to the broker's
      * step=enroll, which is what triggers the automated POST /api/start registration call there - the
      * non-manual flow never diverts to collect student details, regardless of whether any are missing.

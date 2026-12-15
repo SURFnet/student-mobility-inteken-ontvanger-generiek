@@ -332,11 +332,27 @@ public class EnrollmentEndpoint {
         EnrollmentRequest enrollmentRequest = enrollmentRepository.findByIdentifier(correlationId)
                 .orElseThrow(ExpiredEnrollmentRequestException::new);
 
+        Optional<CustomAgreementDetails> customAgreementDetails =
+                customAgreementDetailsRepository.findByEnrollmentRequest(enrollmentRequest);
+
         Map<String, Object> result = new HashMap<>();
         result.put("correlationID", correlationId);
         result.put("fields", resolveStudentDetailFields(enrollmentRequest));
-        result.put("manualEnrolment", customAgreementDetailsRepository.findByEnrollmentRequest(enrollmentRequest).isPresent());
+        result.put("manualEnrolment", customAgreementDetails.isPresent());
+        customAgreementDetails.ifPresent(details -> result.put("customAgreement", toCustomAgreementSummary(details)));
         return ResponseEntity.ok(result);
+    }
+
+    private Map<String, Object> toCustomAgreementSummary(CustomAgreementDetails details) {
+        Map<String, Object> summary = new HashMap<>();
+        summary.put("moduleNaam", details.getModuleNaam());
+        summary.put("moduleCode", details.getModuleCode());
+        summary.put("onderwijsperiodeStart", details.getOnderwijsperiodeStart());
+        summary.put("onderwijsperiodeEind", details.getOnderwijsperiodeEind());
+        summary.put("thuisinstellingNaam", details.getThuisinstellingNaam());
+        summary.put("gastinstellingNaam", details.getGastinstellingNaam());
+        summary.put("aantalEc", details.getAantalEc());
+        return summary;
     }
 
     /*
