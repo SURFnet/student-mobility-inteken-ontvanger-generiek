@@ -338,10 +338,6 @@ public class EnrollmentEndpoint {
         Map<String, Object> result = new HashMap<>();
         result.put("correlationID", correlationId);
         result.put("fields", resolveStudentDetailFields(enrollmentRequest));
-        //manualEnrolment itself is @Transient on EnrollmentRequest (only alive during /redirect_uri's
-        //processing), so by the time this endpoint is called in a later request we re-derive it from
-        //whether saveCustomAgreementDetails actually persisted a row for it - which, since that method
-        //is now gated solely on the flag (not on individual field blankness), is an exact proxy for it.
         result.put("manualEnrolment", customAgreementDetailsRepository.findByEnrollmentRequest(enrollmentRequest).isPresent());
         return ResponseEntity.ok(result);
     }
