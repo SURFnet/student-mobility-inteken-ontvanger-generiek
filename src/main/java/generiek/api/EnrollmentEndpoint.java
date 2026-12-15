@@ -324,7 +324,7 @@ public class EnrollmentEndpoint {
     }
 
     /*
-     * Called by the generiek client to determine which student details (naam, adres, e-mail, telefoon,
+     * Called by the client of the intekenontvanger  to determine which student details (naam, adres, e-mail, telefoon,
      * opleiding, studentnummer bij eigen instelling) are still missing and need to be filled in by hand
      */
     @Operation(summary = "Get student details status",
