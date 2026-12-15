@@ -302,22 +302,19 @@ public class EnrollmentEndpoint {
         enrollmentRepository.save(enrollmentRequest);
         boolean manualEnrolment = saveCustomAgreementDetails(enrollmentRequest);
 
-        if (hasMissingStudentDetailFields(resolveStudentDetailFields(enrollmentRequest))) {
+        if (manualEnrolment) {
             String detailsRedirect = String.format("%s?correlationID=%s&name=%s",
                     clientUrl, enrollmentRequest.getIdentifier(), givenName);
 
-            LOG.debug(String.format("Missing student details for enrollmentRequest %s, redirecting to %s",
+            LOG.debug(String.format("Routing enrollmentRequest %s to the client details/download page: %s",
                     enrollmentRequest, detailsRedirect));
 
             return new RedirectView(detailsRedirect, false);
         }
 
-        //Manual-enrolment never triggers the automated SIS registration call - see Offering.svelte's
-        //step=almost handling. Normal flow continues to step=enroll, which triggers POST /api/start.
-        String step = manualEnrolment ? "almost" : "enroll";
-        String redirect = String.format("%s?step=%s&correlationID=%s", brokerUrl, step, enrollmentRequest.getIdentifier());
+        String redirect = String.format("%s?step=enroll&correlationID=%s", brokerUrl, enrollmentRequest.getIdentifier());
 
-        LOG.debug(String.format("No missing student details for enrollmentRequest %s, redirecting to %s",
+        LOG.debug(String.format("Non-manual enrollmentRequest %s, redirecting to %s",
                 enrollmentRequest, redirect));
 
         return new RedirectView(redirect, false);
@@ -401,20 +398,13 @@ public class EnrollmentEndpoint {
         return fields;
     }
 
-    private boolean hasMissingStudentDetailFields(Map<String, Map<String, Object>> resolvedFields) {
-        return resolvedFields.values().stream()
-                .anyMatch(field -> Boolean.TRUE.equals(field.get("missing")));
-    }
-
     /*
      * Saving the custom agreement details to the database. Gated on the explicit manualEnrolment flag
      * set by the broker's /api/broker/manual-enrolment hand-off - not on whether any individual field
      * happens to be non-blank, since a manual-enrolment session could legitimately carry sparse data.
      */
     private boolean saveCustomAgreementDetails(EnrollmentRequest enrollmentRequest) {
-        //hasCarriedData is a fallback for rollout windows where generiek has this flag but the broker
-        //hasn't yet deployed the explicit manualEnrolment marker - see BrokerController.komFormEnrollment.
-        //It must only ever add manual-enrolment detections, never replace the explicit flag as primary.
+        // TODO: remove the hascarrieddata check once new broker is deployed, then isManualEnrolment should be sufficient
         boolean hasCarriedData = StringUtils.hasText(enrollmentRequest.getModuleNaam())
                 || StringUtils.hasText(enrollmentRequest.getModuleCode())
                 || StringUtils.hasText(enrollmentRequest.getModuleLink())

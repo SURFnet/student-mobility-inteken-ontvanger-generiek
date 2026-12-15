@@ -731,11 +731,12 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
     }
 
     /*
-     * Normal flow (no manualEnrolment marker): once every student-detail field is actually known -
-     * including the ones OOAPI never carries (opleiding/studentnummer), here supplied via the
-     * EDUXCHANGE consumer extension and primaryCode - redirect must go back to the broker's
-     * step=enroll, which is what triggers the automated POST /api/start registration call there.
-     * Before the manualEnrolment fix this branch returned the hardcoded eduxchange.nl URL instead.
+     * Normal flow (no manualEnrolment marker): redirect must go straight back to the broker's
+     * step=enroll, which is what triggers the automated POST /api/start registration call there - the
+     * non-manual flow never diverts to collect student details, regardless of whether any are missing.
+     * This case uses enriched person data (via the EDUXCHANGE consumer extension and primaryCode) simply
+     * to show the outcome doesn't depend on completeness; see the other fixtures using doToken() (whose
+     * person data deliberately omits opleiding/studentnummer) for the same step=enroll outcome.
      */
     @Test
     void redirectWithCompletePersonDataGoesToStepEnrollForNormalFlow() throws Exception {
@@ -748,16 +749,17 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
     }
 
     /*
-     * Same as above but with the explicit manualEnrolment marker: must go to step=almost instead,
-     * since manual-enrolment approval happens out-of-band and must never trigger /api/start.
+     * Same as above but with the explicit manualEnrolment marker: must go to the client's own
+     * details/download page instead of straight to the broker, even though no student-detail field is
+     * missing - that page is also where the custom-agreement PDF is generated and offered for
+     * download, and manual-enrolment approval happens out-of-band so it must never trigger /api/start.
      */
     @Test
-    void redirectWithCompletePersonDataGoesToStepAlmostForManualEnrolment() throws Exception {
+    void redirectWithCompletePersonDataGoesToClientForManualEnrolment() throws Exception {
         String location = postEnrollmentWithCompletePersonData(true);
 
-        assertTrue(location.startsWith(brokerUrl));
+        assertTrue(location.startsWith(clientUrl));
         MultiValueMap<String, String> params = UriComponentsBuilder.fromHttpUrl(location).build().getQueryParams();
-        assertEquals("almost", params.getFirst("step"));
         assertNotNull(params.getFirst("correlationID"));
     }
 
@@ -1029,7 +1031,9 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
                 .withBody(objectMapper.writeValueAsString(tokenResult))));
 
         //Person data is complete, but "opleiding" and "studentnummer" are never part of the OOAPI person
-        //representation, so the flow always has to divert to the student-details client first
+        //representation. Manual-enrolment requests still divert to the client to collect them (and reach
+        //the download page); non-manual/automated requests never collect them and go straight to
+        //step=enroll, so this helper branches on which redirect it actually got back.
         stubFor(get(urlPathMatching("/person")).willReturn(aResponse()
                 .withHeader("Content-Type", "application/json")
                 .withBody(readFile("data/person.json"))));
@@ -1045,13 +1049,17 @@ public class EnrollmentEndpointTest extends AbstractIntegrationTest {
                 .extract()
                 .header("Location");
         MultiValueMap<String, String> params = UriComponentsBuilder.fromHttpUrl(location).build().getQueryParams();
-
-        assertTrue(location.startsWith(clientUrl));
         String correlationID = params.getFirst("correlationID");
         assertNotNull(correlationID);
-        assertEquals("John", params.getFirst("name"));
 
-        return doStudentDetails(correlationID);
+        if (location.startsWith(clientUrl)) {
+            assertEquals("John", params.getFirst("name"));
+            return doStudentDetails(correlationID);
+        }
+
+        assertTrue(location.startsWith(brokerUrl));
+        assertEquals("enroll", params.getFirst("step"));
+        return correlationID;
     }
 
     /*
